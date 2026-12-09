@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SensorAPI.Models;
+using SensorAPI.Services;
 
 namespace SensorAPI.Controllers;
 
@@ -45,6 +46,26 @@ public class SensorsController : ControllerBase
             reading.SensorId = id;
             reading.Timestamp = DateTime.UtcNow;
             reading.IsAlert = reading.Value > sensor.Threshold;
+
+            var rabbitMQ = new RabbitMQService();
+
+            try
+            {
+                rabbitMQ.SendMessage(new
+                {
+                    reading.Id,
+                    reading.SensorId,
+                    reading.Value,
+                    reading.Timestamp,
+                    sensor.Threshold,
+                    reading.IsAlert
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return StatusCode(503, "RabbitMQ khong kha dung");
+            }
 
             readings.Add(reading);
 

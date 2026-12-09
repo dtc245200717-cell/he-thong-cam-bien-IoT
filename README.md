@@ -34,3 +34,19 @@ GET  /sensors/{id}/readings
 ```
 
 Dữ liệu tối thiểu gồm cảm biến, thời điểm đo, giá trị đo, ngưỡng cảnh báo và trạng thái cảnh báo.
+## Tiến độ tuần 4
+
+- Cài đặt và cấu hình RabbitMQ bằng Docker.
+- Tích hợp RabbitMQ vào SensorAPI.
+- Kết nối SensorSimulator với SensorAPI.
+- Giả lập ba cảm biến nhiệt độ và độ ẩm.
+- Tự động sinh và gửi dữ liệu cảm biến.
+- Xây dựng MonitorWorker tiếp nhận dữ liệu từ hàng đợi RabbitMQ.
+- Kiểm thử thành công quá trình truyền nhận dữ liệu giữa các thành phần.
+
+## Kế hoạch tuần 5
+
+- Xây dựng cơ sở dữ liệu.
+- Lưu trữ thông tin và lịch sử dữ liệu cảm biến.
+- Chuyển chức năng kiểm tra ngưỡng cảnh báo sang MonitorWorker.
+- Hoàn thiện API tra cứu dữ liệu.

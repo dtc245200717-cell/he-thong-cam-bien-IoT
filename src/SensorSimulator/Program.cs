@@ -1,35 +1,86 @@
-﻿using System.Text.Json;
+﻿using System.Net.Http.Json;
 
-var sensorId = Environment.GetEnvironmentVariable("SENSOR_ID") ?? "sensor-01";
-var intervalMs = int.Parse(Environment.GetEnvironmentVariable("INTERVAL_MS") ?? "2000");
+using var client = new HttpClient();
 
-var rnd = new Random();
-double temperature = 28.0;
-double humidity = 65.0;
+client.BaseAddress = new Uri("http://localhost:5000");
 
-using var cts = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
-
-Console.WriteLine($"[{DateTime.UtcNow:O}] [INFO] {sensorId} started, interval {intervalMs} ms");
-
-while (!cts.IsCancellationRequested)
+var sensors = new[]
 {
-    // dao dong nhe quanh gia tri hien tai de du lieu trong giong that
-    temperature = Math.Round(temperature + (rnd.NextDouble() - 0.5), 2);
-    humidity = Math.Round(Math.Clamp(humidity + (rnd.NextDouble() - 0.5) * 2, 30, 95), 2);
-
-    var reading = new
+    new
     {
-        sensorId,
-        temperature,
-        humidity,
-        timestamp = DateTime.UtcNow
-    };
+        name = "Cam bien nhiet do 01",
+        type = "Temperature",
+        threshold = 40.0
+    },
+    new
+    {
+        name = "Cam bien do am 02",
+        type = "Humidity",
+        threshold = 80.0
+    },
+    new
+    {
+        name = "Cam bien nhiet do 03",
+        type = "Temperature",
+        threshold = 40.0
+    }
+};
 
-    Console.WriteLine($"[{DateTime.UtcNow:O}] [INFO] {JsonSerializer.Serialize(reading)}");
+var registeredSensors = new List<SensorInfo>();
 
-    try { await Task.Delay(intervalMs, cts.Token); }
-    catch (TaskCanceledException) { break; }
+foreach (var item in sensors)
+{
+    var response = await client.PostAsJsonAsync(
+        "/sensors", item);
+
+    response.EnsureSuccessStatusCode();
+
+    var sensor = await response.Content
+        .ReadFromJsonAsync<SensorInfo>();
+
+    registeredSensors.Add(sensor!);
+
+    Console.WriteLine(
+        $"Da dang ky: {sensor!.Name} - ID: {sensor.Id}");
 }
 
-Console.WriteLine($"[{DateTime.UtcNow:O}] [INFO] {sensorId} stopped");
+var random = new Random();
+
+while (true)
+{
+    foreach (var sensor in registeredSensors)
+    {
+        double value;
+
+        if (sensor.Type == "Humidity")
+        {
+            value = 50 + random.NextDouble() * 45;
+        }
+        else
+        {
+            value = 20 + random.NextDouble() * 35;
+        }
+
+        value = Math.Round(value, 2);
+
+        var response = await client.PostAsJsonAsync(
+            $"/sensors/{sensor.Id}/readings",
+            new { value });
+
+        Console.WriteLine(
+            $"{DateTime.Now:HH:mm:ss} - " +
+            $"{sensor.Name} - " +
+            $"Gia tri: {value} - " +
+            $"HTTP: {(int)response.StatusCode}");
+    }
+
+    await Task.Delay(5000);
+}
+
+class SensorInfo
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Type { get; set; } = "";
+    public double Threshold { get; set; }
+}
