@@ -50,3 +50,21 @@ Dữ liệu tối thiểu gồm cảm biến, thời điểm đo, giá trị đo
 - Lưu trữ thông tin và lịch sử dữ liệu cảm biến.
 - Chuyển chức năng kiểm tra ngưỡng cảnh báo sang MonitorWorker.
 - Hoàn thiện API tra cứu dữ liệu.
+## Tiến độ tuần 5
+
+- Khởi tạo cơ sở dữ liệu SQLite.
+- Xây dựng thư viện IoTData dùng chung.
+- Tạo bảng Sensors và Readings.
+- Lưu trữ thông tin cảm biến và lịch sử dữ liệu đo.
+- Chuyển chức năng kiểm tra ngưỡng cảnh báo sang MonitorWorker.
+- Lưu dữ liệu sau khi xử lý từ RabbitMQ.
+- Hoàn thiện API tra cứu dữ liệu gần nhất.
+- Hoàn thiện API tra cứu lịch sử theo khoảng thời gian.
+- Hỗ trợ lưu trữ dữ liệu khi khởi động lại hệ thống.
+
+## Kế hoạch tuần 6
+
+- Xây dựng Notification Service.
+- Tích hợp SignalR.
+- Phát sự kiện khi cảm biến vượt ngưỡng.
+- Gửi thông báo cảnh báo realtime đến client.

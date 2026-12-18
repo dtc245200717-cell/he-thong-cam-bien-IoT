@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using SensorAPI.Models;
+using IoTData;
 using SensorAPI.Services;
 
 namespace SensorAPI.Controllers;
@@ -8,105 +8,108 @@ namespace SensorAPI.Controllers;
 [Route("sensors")]
 public class SensorsController : ControllerBase
 {
-    private static readonly List<Sensor> sensors = new();
-    private static readonly List<SensorReading> readings = new();
-    private static readonly object sync = new();
-
     [HttpPost]
-    public IActionResult CreateSensor(Sensor sensor)
+    public IActionResult CreateSensor(
+        RegisterSensorRequest request)
     {
-        lock (sync)
+        if (string.IsNullOrWhiteSpace(request.Name)
+            || string.IsNullOrWhiteSpace(request.Type)
+            || !double.IsFinite(request.Threshold))
         {
-            sensor.Id = sensors.Count + 1;
-            sensors.Add(sensor);
-            return Ok(sensor);
+            return BadRequest("Thong tin khong hop le");
         }
+
+        var sensor = Database.RegisterSensor(
+            request.Name,
+            request.Type,
+            request.Threshold
+        );
+
+        return Ok(sensor);
     }
 
     [HttpGet]
     public IActionResult GetSensors()
     {
-        lock (sync)
-        {
-            return Ok(sensors.ToList());
-        }
+        return Ok(Database.GetSensors());
     }
 
     [HttpPost("{id}/readings")]
-    public IActionResult AddReading(int id, SensorReading reading)
+    public IActionResult AddReading(
+        int id, ReadingRequest request)
     {
-        lock (sync)
+        var sensor = Database.GetSensor(id);
+
+        if (sensor == null)
+            return NotFound("Khong tim thay cam bien");
+
+        if (!request.Value.HasValue
+            || !double.IsFinite(request.Value.Value))
         {
-            var sensor = sensors.Find(s => s.Id == id);
+            return BadRequest("Gia tri khong hop le");
+        }
 
-            if (sensor == null)
-                return NotFound("Khong tim thay cam bien");
+        var message = new ReadingMessage(
+            Guid.NewGuid(),
+            id,
+            request.Value.Value,
+            DateTimeOffset.UtcNow,
+            sensor.Threshold
+        );
 
-            reading.Id = readings.Count + 1;
-            reading.SensorId = id;
-            reading.Timestamp = DateTime.UtcNow;
-            reading.IsAlert = reading.Value > sensor.Threshold;
-
+        try
+        {
             var rabbitMQ = new RabbitMQService();
 
-            try
-            {
-                rabbitMQ.SendMessage(new
-                {
-                    reading.Id,
-                    reading.SensorId,
-                    reading.Value,
-                    reading.Timestamp,
-                    sensor.Threshold,
-                    reading.IsAlert
-                });
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-                return StatusCode(503, "RabbitMQ khong kha dung");
-            }
+            rabbitMQ.SendMessage(message);
 
-            readings.Add(reading);
+            return Accepted(message);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
 
-            return Ok(reading);
+            return StatusCode(
+                503, "RabbitMQ khong kha dung");
         }
     }
 
     [HttpGet("{id}/readings/latest")]
     public IActionResult GetLatest(int id)
     {
-        lock (sync)
-        {
-            var reading = readings
-                .Where(r => r.SensorId == id)
-                .OrderByDescending(r => r.Timestamp)
-                .FirstOrDefault();
+        var reading = Database.GetReadings(
+            id, latestOnly: true).FirstOrDefault();
 
-            if (reading == null)
-                return NotFound();
+        if (reading == null)
+            return NotFound();
 
-            return Ok(reading);
-        }
+        return Ok(reading);
     }
 
     [HttpGet("{id}/readings")]
     public IActionResult GetReadings(
-        int id, DateTime? from, DateTime? to)
+        int id,
+        DateTimeOffset? from,
+        DateTimeOffset? to)
     {
-        lock (sync)
+        if (Database.GetSensor(id) == null)
+            return NotFound();
+
+        if (from.HasValue && to.HasValue
+            && from.Value > to.Value)
         {
-            if (!sensors.Any(s => s.Id == id))
-                return NotFound();
-
-            var result = readings
-                .Where(r => r.SensorId == id
-                    && (!from.HasValue || r.Timestamp >= from.Value)
-                    && (!to.HasValue || r.Timestamp <= to.Value))
-                .OrderByDescending(r => r.Timestamp)
-                .ToList();
-
-            return Ok(result);
+            return BadRequest(
+                "Khoang thoi gian khong hop le");
         }
+
+        return Ok(Database.GetReadings(id, from, to));
     }
 }
+
+public record RegisterSensorRequest(
+    string Name,
+    string Type,
+    double Threshold
+);
+
+public record ReadingRequest(double? Value);
