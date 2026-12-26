@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/IoTData/IoTData.csproj" />
     <Project Path="src/MonitorWorker/MonitorWorker.csproj" />
+    <Project Path="src/NotificationService/NotificationService.csproj" />
     <Project Path="src/SensorAPI/SensorAPI.csproj" />
     <Project Path="src/SensorSimulator/SensorSimulator.csproj" />
   </Folder>

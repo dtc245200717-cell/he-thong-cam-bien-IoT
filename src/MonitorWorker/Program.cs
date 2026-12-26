@@ -23,6 +23,7 @@ channel.QueueDeclare(
 
 channel.BasicQos(0, 1, false);
 
+using var alertPublisher = new AlertPublisher();
 var consumer = new EventingBasicConsumer(channel);
 
 consumer.Received += (model, ea) =>
@@ -72,6 +73,15 @@ consumer.Received += (model, ea) =>
 
             if (isAlert)
             {
+                alertPublisher.Publish(new SensorAlert(
+                    message.MessageId,
+                    message.SensorId,
+                    message.Value,
+                    message.Threshold,
+                    message.Timestamp,
+                    $"Cam bien {message.SensorId} vuot nguong: {message.Value} > {message.Threshold}"
+                ));
+
                 Console.ForegroundColor =
                     ConsoleColor.Red;
 
