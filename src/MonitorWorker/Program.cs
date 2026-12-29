@@ -1,4 +1,5 @@
-﻿using RabbitMQ.Client;
+﻿
+using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text.Json;
 using IoTData;
@@ -24,6 +25,7 @@ channel.QueueDeclare(
 channel.BasicQos(0, 1, false);
 
 using var alertPublisher = new AlertPublisher();
+
 var consumer = new EventingBasicConsumer(channel);
 
 consumer.Received += (model, ea) =>
@@ -73,20 +75,25 @@ consumer.Received += (model, ea) =>
 
             if (isAlert)
             {
-                alertPublisher.Publish(new SensorAlert(
-                    message.MessageId,
-                    message.SensorId,
-                    message.Value,
-                    message.Threshold,
-                    message.Timestamp,
-                    $"Cam bien {message.SensorId} vuot nguong: {message.Value} > {message.Threshold}"
-                ));
-
                 Console.ForegroundColor =
                     ConsoleColor.Red;
 
                 Console.WriteLine(
                     "CANH BAO: Gia tri vuot nguong!");
+
+                var alert = new SensorAlert(
+                    message.MessageId,
+                    message.SensorId,
+                    message.Value,
+                    message.Threshold,
+                    message.Timestamp,
+                    "Gia tri vuot nguong!"
+                );
+
+                alertPublisher.Publish(alert);
+
+                Console.WriteLine(
+                    "Da gui canh bao vao RabbitMQ");
             }
             else
             {
@@ -109,6 +116,8 @@ consumer.Received += (model, ea) =>
     }
     catch (Exception ex)
     {
+        Console.ResetColor();
+
         Console.WriteLine(
             $"Loi xu ly: {ex.Message}");
 

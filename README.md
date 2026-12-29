@@ -68,3 +68,22 @@ Dữ liệu tối thiểu gồm cảm biến, thời điểm đo, giá trị đo
 - Tích hợp SignalR.
 - Phát sự kiện khi cảm biến vượt ngưỡng.
 - Gửi thông báo cảnh báo realtime đến client.
+## Tiến độ tuần 6
+
+- Xây dựng NotificationService.
+- Tích hợp SignalR.
+- Xây dựng AlertHub.
+- Tạo hàng đợi sensor-alerts trên RabbitMQ.
+- MonitorWorker phát cảnh báo khi giá trị vượt ngưỡng.
+- NotificationService tiếp nhận và gửi cảnh báo realtime.
+- Xây dựng giao diện hiển thị cảnh báo trên trình duyệt.
+- Kiểm thử thành công cảnh báo từ 3 cảm biến giả lập.
+
+## Kế hoạch tuần 7
+
+- Hoàn thiện giao diện Dashboard.
+- Hiển thị danh sách cảm biến.
+- Hiển thị giá trị đo mới nhất.
+- Xây dựng biểu đồ dữ liệu.
+- Hiển thị trạng thái cảm biến.
+- Tra cứu lịch sử dữ liệu.

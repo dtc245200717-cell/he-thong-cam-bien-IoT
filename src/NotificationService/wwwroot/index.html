@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>IoT Monitoring</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            color: #2563eb;
+        }
+
+        .alert {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 15px;
+            margin-top: 10px;
+            border-left: 5px solid red;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hệ thống giám sát cảm biến IoT</h1>
+
+        <p id="status">Đang kết nối...</p>
+
+        <h2>Cảnh báo thời gian thực</h2>
+
+        <div id="alerts"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+
+    <script>
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/alerts")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("ReceiveAlert", function (alert) {
+            const item = document.createElement("div");
+
+            item.className = "alert";
+
+            item.textContent =
+                "Cảnh báo cảm biến " + alert.sensorId +
+                " | Giá trị: " + alert.value +
+                " | Ngưỡng: " + alert.threshold +
+                " | Thời gian: " +
+                new Date(alert.timestamp).toLocaleString();
+
+            document.getElementById("alerts").prepend(item);
+        });
+
+        connection.start()
+            .then(function () {
+                document.getElementById("status").textContent =
+                    "🟢 Đã kết nối SignalR";
+            })
+            .catch(function (error) {
+                document.getElementById("status").textContent =
+                    "🔴 Lỗi kết nối";
+
+                console.error(error);
+            });
+    </script>
+</body>
+</html>

@@ -8,6 +8,9 @@ builder.Services.AddHostedService<AlertConsumerService>();
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "NotificationService is running"
